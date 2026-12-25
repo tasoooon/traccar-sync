@@ -20,7 +20,7 @@ jobs:
       - name: Pull and Push
         run: |
           set -e
-          ORG="你的组织名"
+          ORG="ollmo-mirror"
           while IFS= read -r image; do
             [ -z "$image" ] && continue
             echo "Syncing $image"
