@@ -1,0 +1,33 @@
+name: Sync Docker Image to Huawei SWR
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'images.txt'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Huawei SWR
+        run: |
+          docker login -u "${{ secrets.SWR_REGION }}@${{ secrets.SWR_AK }}" -p "${{ secrets.SWR_SK }}" "swr.${{ secrets.SWR_REGION }}.myhuaweicloud.com"
+
+      - name: Pull and Push each image
+        run: |
+          set -e
+          while IFS= read -r image; do
+            [ -z "$image" ] && continue
+            echo "Syncing $image"
+            docker pull --platform linux/amd64 "$image"
+            target="swr.${{ secrets.SWR_REGION }}.myhuaweicloud.com/${{ secrets.SWR_ORGANIZATION }}/$(echo "$image" | sed 's#/#-#g')"
+            docker tag "$image" "$target"
+            docker push "$target"
+          done < images.txt
